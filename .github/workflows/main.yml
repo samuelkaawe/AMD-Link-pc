@@ -50,7 +50,15 @@ jobs:
           if [ -z "$GRADLEW_PATH" ]; then
             echo "gradlew not found. Downloading Gradle 8.2.0 directly..."
             cd /tmp
-            curl -L -o gradle-8.2.0-bin.zip https://services.gradle.org/distributions/gradle-8.2.0-bin.zip
+            curl -L --retry 3 --retry-delay 5 -A "Mozilla/5.0 (X11; Linux x86_64)" \
+              -o gradle-8.2.0-bin.zip \
+              https://services.gradle.org/distributions/gradle-8.2.0-bin.zip
+            if ! file gradle-8.2.0-bin.zip | grep -q "Zip archive"; then
+              echo "ERROR: Downloaded file is not a valid ZIP:"
+              head -c 200 gradle-8.2.0-bin.zip
+              echo ""
+              exit 1
+            fi
             unzip -q gradle-8.2.0-bin.zip
             export PATH=$PATH:/tmp/gradle-8.2.0/bin
             cd $GITHUB_WORKSPACE

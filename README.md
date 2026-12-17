@@ -1,1 +1,0 @@
-# AMD-Link-pc

@@ -19,6 +19,9 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: List workspace root
+        run: ls -la
+
       - name: Accept Android SDK licenses
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
 
@@ -36,17 +39,25 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-gradle-
 
-      - name: Grant execute permission for gradlew
-        working-directory: android-app
-        run: chmod +x gradlew
+      - name: Locate gradlew and set permissions
+        id: locate-gradlew
+        run: |
+          GRADLEW_PATH=$(find . -maxdepth 3 -name "gradlew" -not -path "*/.git/*" | head -n 1)
+          if [ -z "$GRADLEW_PATH" ]; then
+            echo "gradlew not found in repository"
+            exit 1
+          fi
+          GRADLEW_DIR=$(dirname "$GRADLEW_PATH")
+          chmod +x "$GRADLEW_PATH"
+          echo "directory=$GRADLEW_DIR" >> $GITHUB_OUTPUT
 
       - name: Build APK (Debug)
-        working-directory: android-app
         run: ./gradlew assembleDebug
+        working-directory: ${{ steps.locate-gradlew.outputs.directory }}
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-debug-apk
-          path: android-app/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ steps.locate-gradlew.outputs.directory }}/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30

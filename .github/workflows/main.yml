@@ -19,8 +19,8 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: List workspace root
-        run: ls -la
+      - name: Debug workspace structure
+        run: find . -maxdepth 3 -not -path "*/.git/*" -type f | head -50
 
       - name: Accept Android SDK licenses
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
@@ -39,16 +39,20 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-gradle-
 
-      - name: Locate gradlew and set permissions
+      - name: Locate or generate Gradle Wrapper
         id: locate-gradlew
         run: |
-          GRADLEW_PATH=$(find . -maxdepth 3 -name "gradlew" -not -path "*/.git/*" | head -n 1)
+          GRADLEW_PATH=$(find . -name "gradlew" -not -path "*/.git/*" 2>/dev/null | head -n 1)
           if [ -z "$GRADLEW_PATH" ]; then
-            echo "gradlew not found in repository"
-            exit 1
+            echo "gradlew not found. Installing Gradle and generating wrapper..."
+            curl -s "https://get.sdkman.io" | bash
+            source "$HOME/.sdkman/bin/sdkman-init.sh"
+            sdk install gradle 8.2.0
+            gradle wrapper --gradle-version 8.2.0
+            GRADLEW_PATH="./gradlew"
           fi
-          GRADLEW_DIR=$(dirname "$GRADLEW_PATH")
           chmod +x "$GRADLEW_PATH"
+          GRADLEW_DIR=$(cd "$(dirname "$GRADLEW_PATH")" && pwd)
           echo "directory=$GRADLEW_DIR" >> $GITHUB_OUTPUT
 
       - name: Build APK (Debug)

@@ -39,8 +39,7 @@ jobs:
       - name: Build APK (Debug)
         id: build
         shell: bash
-        working-directory: android-app
-        run: ./scripts/build-apk.sh
+        run: ./android-app/scripts/build-apk.sh
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
